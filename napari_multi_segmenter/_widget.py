@@ -1,6 +1,7 @@
 """The "Pre-segment" dock: run Cellpose 4, Cellpose 3 or StarDist on an image layer."""
 
 import atexit
+import logging
 import time
 from itertools import product
 from pathlib import Path
@@ -12,6 +13,9 @@ from napari.layers import Image
 from napari.qt.threading import thread_worker
 
 from .models import LOAD, PARAMS, RUN, prefix
+from .provenance import Proposal
+
+logger = logging.getLogger(__name__)
 
 PLANE, ALL_PLANES, VOLUME = "current plane", "all planes, one by one", "3D volume (Cellpose)"
 
@@ -71,6 +75,7 @@ class PresegmentWidget(Container):
         super().__init__()
         self._viewer = viewer
         self._pre = Presegmenter()
+        self._callbacks = []
         atexit.register(self._pre.close)
 
         self.image = ComboBox(label="Image", choices=self._image_layers)
@@ -89,6 +94,18 @@ class PresegmentWidget(Container):
         self.button.clicked.connect(self._clicked)
         self.extend([self.image, self.model, *self.boxes.values(), self.scope, self.button, self.status])
         self._show_box()
+
+    def on_proposal(self, callback):
+        """Call ``callback(Proposal)`` on the GUI thread after every successful run,
+        once its labels are written. An error in a callback is logged, not raised."""
+        self._callbacks.append(callback)
+
+    def _notify(self, proposal):
+        for callback in self._callbacks:
+            try:
+                callback(proposal)
+            except Exception:  # noqa: BLE001 - a listener must not break the dock
+                logger.exception("Pre-segment callback failed")
 
     def _image_layers(self, _=None):
         return [layer for layer in self._viewer.layers if isinstance(layer, Image)]
@@ -124,6 +141,7 @@ class PresegmentWidget(Container):
         point = np.clip(np.round(layer.world_to_data(self._viewer.dims.point)), 0, np.array(shape) - 1)
         indices = list(block_indices(shape, kept, point, self.scope.value == ALL_PLANES))
         name, params = self.model.value, self._params()
+        source = id(layer.data)  # the image this run belongs to, even if the view moves on
 
         @thread_worker
         def work():
@@ -148,6 +166,7 @@ class PresegmentWidget(Container):
             objects = sum(len(np.unique(labels)) - 1 for labels in results)
             self.status.value = f"{name}: {objects} objects in {seconds:.1f}s → layer '{target.name}'"
             self.button.enabled = True
+            self._notify(Proposal(name, dict(params), source, objects))
 
         def failed(error):
             self.status.value = f"Failed: {error}"

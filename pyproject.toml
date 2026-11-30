@@ -10,6 +10,9 @@ requires-python = ">=3.11"
 license = "BSD-3-Clause"
 dependencies = ["appose>=0.12,<0.13", "magicgui", "napari", "numpy"]
 
+[project.optional-dependencies]
+test = ["pytest", "scikit-image"]
+
 [project.entry-points."napari.manifest"]
 napari-multi-segmenter = "napari_multi_segmenter:napari.yaml"
 
