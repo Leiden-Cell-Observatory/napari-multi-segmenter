@@ -4,7 +4,7 @@ contributions:
   commands:
     - id: napari-multi-segmenter.presegment
       python_name: napari_multi_segmenter._widget:PresegmentWidget
-      title: Pre-segment
+      title: Segment with model
   widgets:
     - command: napari-multi-segmenter.presegment
-      display_name: Pre-segment
+      display_name: Segment with model

@@ -1,6 +1,6 @@
 # napari-multi-segmenter
 
-Experiment (November 2026): a napari plugin, **Pre-segment**, that runs Cellpose 4,
+Experiment (November 2026): a napari plugin, **Segment with model**, that runs Cellpose 4,
 Cellpose 3 or StarDist on any image layer. With micro-SAM's annotator open, the result
 is a proposal that is then reviewed, committed and corrected with micro-SAM.
 
@@ -16,7 +16,7 @@ Not a product: no tests, one channel per image layer.
 
 ```bash
 ./setup.sh                # five environments, roughly 25 GB
-./napari.sh [image.tif]   # napari with the Pre-segment dock; needs a display
+./napari.sh [image.tif]   # napari with the Segment with model dock; needs a display
 ```
 
 The napari environment also holds micro-SAM 2 and napari-omero, so images can come
@@ -33,10 +33,10 @@ Cellpose and micro-SAM then run on the GPU through AMD's TheRock ROCm wheels
 (`therock` environments, pinned nightly), StarDist on the CPU (`cpu` environment).
 `models.py` and `napari.sh` use whichever variant is installed.
 
-In the **Pre-segment** dock:
+In the **Segment with model** dock (Model, *Run model*; the rest under *Settings*):
 
 - **Image**: any image layer, with any number of axes.
-- **Model** and its parameters. **own model**: a Cellpose model file or a StarDist
+- **Model**: only models whose environment is installed are listed. Its parameters are under *Settings*. **own model**: a Cellpose model file or a StarDist
   model folder you trained yourself; it replaces the pretrained model.
 - **Planes**: the plane on screen, all planes one by one (each plane its own objects),
   or a 3D volume (Cellpose only: planes are stitched into 3D objects by overlap,

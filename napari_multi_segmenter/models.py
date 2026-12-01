@@ -49,6 +49,18 @@ def defaults(name):
     return {k: "" if isinstance(v, str) else v[0] for k, v in PARAMS[name].items()}
 
 
+def installed():
+    """The models whose environment is installed under ENVS, in the order of LOAD."""
+    found = []
+    for name in LOAD:
+        try:
+            prefix(name)
+        except FileNotFoundError:
+            continue
+        found.append(name)
+    return found
+
+
 def prefix(name):
     """The environment installed for this machine: AMD GPU, CPU only, or the default (NVIDIA)."""
     envs = ENVS / name / ".pixi" / "envs"

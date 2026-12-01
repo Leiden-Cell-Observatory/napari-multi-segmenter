@@ -53,3 +53,15 @@ def test_prefix_names_segmenter_envs_when_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(models, "ENVS", tmp_path)
     with pytest.raises(FileNotFoundError, match="SEGMENTER_ENVS"):
         models.prefix("stardist")
+
+
+def test_installed_lists_only_models_with_an_environment(tmp_path, monkeypatch):
+    monkeypatch.setattr(models, "ENVS", tmp_path)
+    (tmp_path / "stardist" / ".pixi" / "envs" / "default").mkdir(parents=True)
+    (tmp_path / "cellpose4" / ".pixi" / "envs" / "therock").mkdir(parents=True)
+    assert models.installed() == ["cellpose4", "stardist"]
+
+
+def test_installed_is_empty_without_environments(tmp_path, monkeypatch):
+    monkeypatch.setattr(models, "ENVS", tmp_path / "missing")
+    assert models.installed() == []
