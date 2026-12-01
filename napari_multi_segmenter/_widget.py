@@ -107,6 +107,15 @@ class PresegmentWidget(Container):
             except Exception:  # noqa: BLE001 - a listener must not break the dock
                 logger.exception("Pre-segment callback failed")
 
+    def shutdown(self):
+        """Stop the model workers and let go of the viewer's layer events."""
+        for event in (self._viewer.layers.events.inserted, self._viewer.layers.events.removed):
+            try:
+                event.disconnect(self.image.reset_choices)
+            except Exception:  # noqa: BLE001 - already disconnected
+                pass
+        self._pre.close()
+
     def _image_layers(self, _=None):
         return [layer for layer in self._viewer.layers if isinstance(layer, Image)]
 
@@ -154,6 +163,10 @@ class PresegmentWidget(Container):
 
         def finished(result):
             results, seconds = result
+            if id(layer.data) != source:  # the viewer moved on to another image
+                self.status.value = f"The image changed while {name} ran: proposal discarded."
+                self.button.enabled = True
+                return
             target = self._target(layer, shape)
             highest = 0
             for index, labels in zip(indices, results):
