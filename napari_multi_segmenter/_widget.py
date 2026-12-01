@@ -1,4 +1,4 @@
-"""The "Pre-segment" dock: run Cellpose 4, Cellpose 3 or StarDist on an image layer."""
+"""The "Segment with model" dock: run Cellpose 4, Cellpose 3 or StarDist on an image layer."""
 
 import atexit
 import logging
@@ -11,8 +11,10 @@ import numpy as np
 from magicgui.widgets import ComboBox, Container, FileEdit, FloatSpinBox, Label, PushButton
 from napari.layers import Image
 from napari.qt.threading import thread_worker
+from qtpy.QtWidgets import QSizePolicy
+from superqt import QCollapsible
 
-from .models import LOAD, PARAMS, RUN, prefix
+from .models import LOAD, PARAMS, RUN, installed, prefix
 from .provenance import Proposal
 
 logger = logging.getLogger(__name__)
@@ -81,18 +83,37 @@ class PresegmentWidget(Container):
         self.image = ComboBox(label="Image", choices=self._image_layers)
         viewer.layers.events.inserted.connect(self.image.reset_choices)
         viewer.layers.events.removed.connect(self.image.reset_choices)
-        self.model = ComboBox(label="Model", choices=list(LOAD))
+        models = installed()  # only models whose environment is there
+        self.model = ComboBox(label="Model", choices=models)
         # One box of parameters per model; only the chosen model's box is shown.
         self.boxes = {
             name: Container(widgets=[_field(k, v) for k, v in spec.items()], labels=True)
             for name, spec in PARAMS.items()
         }
         self.scope = ComboBox(label="Planes", choices=[PLANE, ALL_PLANES, VOLUME])
-        self.button = PushButton(text="Pre-segment")
+        self.button = PushButton(text="Run model")
+        self.button.native.setMinimumHeight(30)
         self.status = Label(value="")
+        # Wrap long messages (paths, errors) instead of widening the dock.
+        self.status.native.setWordWrap(True)
+        self.status.native.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.model.changed.connect(self._show_box)
         self.button.clicked.connect(self._clicked)
-        self.extend([self.image, self.model, *self.boxes.values(), self.scope, self.button, self.status])
+        self.extend([self.model, self.button, self.status])
+        # Image, the model's parameters and the planes: folded away by default.
+        advanced = Container(widgets=[self.image, *self.boxes.values(), self.scope], labels=True)
+        self.settings = QCollapsible("Settings")
+        self.settings.addWidget(advanced.native)
+        self._advanced = advanced  # keep the magicgui container alive
+        self.native.layout().addWidget(self.settings)
+        self.native.layout().setContentsMargins(6, 6, 6, 6)
+        self.native.layout().setSpacing(6)
+        if not models:
+            self.button.enabled = False
+            self.status.value = (
+                "No model environments found: run ./setup.sh in a napari-multi-segmenter "
+                "checkout and set SEGMENTER_ENVS to its envs folder."
+            )
         self._show_box()
 
     def on_proposal(self, callback):
@@ -105,7 +126,7 @@ class PresegmentWidget(Container):
             try:
                 callback(proposal)
             except Exception:  # noqa: BLE001 - a listener must not break the dock
-                logger.exception("Pre-segment callback failed")
+                logger.exception("Segment with model: callback failed")
 
     def shutdown(self):
         """Stop the model workers and let go of the viewer's layer events."""
@@ -119,7 +140,7 @@ class PresegmentWidget(Container):
     def _image_layers(self, _=None):
         return [layer for layer in self._viewer.layers if isinstance(layer, Image)]
 
-    def _show_box(self):
+    def _show_box(self, _=None):
         for name, box in self.boxes.items():
             box.visible = name == self.model.value
 

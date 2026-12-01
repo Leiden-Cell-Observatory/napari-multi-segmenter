@@ -1,4 +1,4 @@
-"""Pre-segment dock: Cellpose 4, Cellpose 3 or StarDist on a napari image layer."""
+"""Segment with model: Cellpose 4, Cellpose 3 or StarDist on a napari image layer."""
 
 from .provenance import Proposal, describe
 
