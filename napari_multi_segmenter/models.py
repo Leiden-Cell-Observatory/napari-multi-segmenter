@@ -52,7 +52,13 @@ def defaults(name):
 def prefix(name):
     """The environment installed for this machine: AMD GPU, CPU only, or the default (NVIDIA)."""
     envs = ENVS / name / ".pixi" / "envs"
-    return next(envs / variant for variant in ("therock", "cpu", "default") if (envs / variant).exists())
+    for variant in ("therock", "cpu", "default"):
+        if (envs / variant).exists():
+            return envs / variant
+    raise FileNotFoundError(
+        f"No environment for {name} under {ENVS}; set SEGMENTER_ENVS to the envs folder "
+        "of a napari-multi-segmenter checkout (./setup.sh)"
+    )
 
 
 # The worker keeps its models between calls (task.export); each variant or own model

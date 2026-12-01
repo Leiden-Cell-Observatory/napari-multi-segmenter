@@ -52,6 +52,23 @@ for every model (on a machine without a screen: `SELFTEST=1 xvfb-run -a ./napari
 `pixi run --manifest-path envs/host/pixi.toml python napari_multi_segmenter/models.py`
 prints cold and warm timings.
 
+## Use from other code
+
+`PresegmentWidget.on_proposal(callback)` calls `callback(Proposal)` after every
+successful run, on the GUI thread: `Proposal(model, params, source, objects)`, where
+`source` is the `id()` of the image data the run started on.
+`describe(model, params)` turns a run into one line for provenance, e.g.
+`stardist:2D_versatile_fluo prob_thresh=0.5 nms_thresh=0 pmin=1 pmax=99.8`; an own
+model appears as `<name>#<first 12 hex of a SHA-256 of its content>`.
+omero-annotate-ai uses both to record which model proposed each mask.
+
+Installed as a package (`pip install git+…`), the plugin cannot find the model
+environments next to its own code: set `SEGMENTER_ENVS` to the `envs` folder of a
+checkout where `./setup.sh` has run.
+
+Tests (no napari needed):
+`PYTHONPATH=. pixi exec -s python=3.12 -s pytest -s numpy -s scikit-image -s "appose>=0.12,<0.13" python -m pytest tests`
+
 ## Files
 
 | File | What |
