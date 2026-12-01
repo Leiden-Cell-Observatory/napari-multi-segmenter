@@ -61,6 +61,22 @@ def installed():
     return found
 
 
+def worker_env():
+    """Environment changes for a model worker: no library folders of this (host)
+    environment. conda's OpenCV adds its lib folder to LD_LIBRARY_PATH when imported,
+    and a worker would then load the host's libraries (e.g. libtorch for another
+    Python) instead of its own. Other entries, such as a system CUDA, are kept."""
+    paths = os.environ.get("LD_LIBRARY_PATH")
+    if paths is None:
+        return {}
+    host = os.path.realpath(sys.prefix)
+    keep = [
+        p for p in paths.split(os.pathsep)
+        if p and os.path.commonpath([host, os.path.realpath(p)]) != host
+    ]
+    return {"LD_LIBRARY_PATH": os.pathsep.join(keep) or None}
+
+
 def prefix(name):
     """The environment installed for this machine: AMD GPU, CPU only, or the default (NVIDIA)."""
     envs = ENVS / name / ".pixi" / "envs"
@@ -178,7 +194,7 @@ def main(names):
             start = time.perf_counter()
             # appose.wrap() would run Appose's own pixi 0.58, which cannot parse our
             # pixi.toml; the environment is already installed, so use its prefix as is.
-            service = appose.custom().base(prefix(name)).build().python()
+            service = appose.custom().base(prefix(name)).build().python().env(**worker_env())
             services[name] = service
             load_s, out = timed(service, LOAD[name])
             cold = time.perf_counter() - start
