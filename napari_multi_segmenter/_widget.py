@@ -14,7 +14,7 @@ from napari.qt.threading import thread_worker
 from qtpy.QtWidgets import QSizePolicy
 from superqt import QCollapsible
 
-from .models import LOAD, PARAMS, RUN, installed, prefix
+from .models import LOAD, PARAMS, RUN, installed, prefix, worker_env
 from .provenance import Proposal
 
 logger = logging.getLogger(__name__)
@@ -31,7 +31,7 @@ class Presegmenter:
     def run(self, name, pixels, params):
         service = self._services.get(name)
         if service is None:
-            service = appose.custom().base(prefix(name)).build().python()
+            service = appose.custom().base(prefix(name)).build().python().env(**worker_env())
             self._check(service.task(LOAD[name]).wait_for())
             self._services[name] = service
         shape = list(pixels.shape)
