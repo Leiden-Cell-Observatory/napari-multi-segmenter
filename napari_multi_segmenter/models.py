@@ -65,16 +65,19 @@ def worker_env():
     """Environment changes for a model worker: no library folders of this (host)
     environment. conda's OpenCV adds its lib folder to LD_LIBRARY_PATH when imported,
     and a worker would then load the host's libraries (e.g. libtorch for another
-    Python) instead of its own. Other entries, such as a system CUDA, are kept."""
+    Python) instead of its own. Other entries, such as a system CUDA, are kept.
+    Workers draw no plots: Jupyter's inline matplotlib backend (MPLBACKEND), which the
+    model environments do not have, would break any import of matplotlib there."""
+    changes = {"MPLBACKEND": "Agg"}
     paths = os.environ.get("LD_LIBRARY_PATH")
-    if paths is None:
-        return {}
-    host = os.path.realpath(sys.prefix)
-    keep = [
-        p for p in paths.split(os.pathsep)
-        if p and os.path.commonpath([host, os.path.realpath(p)]) != host
-    ]
-    return {"LD_LIBRARY_PATH": os.pathsep.join(keep) or None}
+    if paths is not None:
+        host = os.path.realpath(sys.prefix)
+        keep = [
+            p for p in paths.split(os.pathsep)
+            if p and os.path.commonpath([host, os.path.realpath(p)]) != host
+        ]
+        changes["LD_LIBRARY_PATH"] = os.pathsep.join(keep) or None
+    return changes
 
 
 def prefix(name):
