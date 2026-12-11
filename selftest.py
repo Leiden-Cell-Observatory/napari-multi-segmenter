@@ -1,4 +1,4 @@
-"""Press the Pre-segment button for every model, without a human. Needs a display.
+"""Press the Run model button for every model, without a human. Needs a display.
 
     python selftest.py [cellpose4=MODEL_FILE] [cellpose3=MODEL_FILE] [stardist=MODEL_FOLDER]
 """
@@ -30,7 +30,7 @@ def press(widget):
 # 1. Plain napari, a stack of two planes: results go to a labels layer of our own.
 viewer = napari.Viewer()
 viewer.add_image(np.stack([nuclei, nuclei[::-1]]), name="nuclei")
-_, widget = viewer.window.add_plugin_dock_widget("napari-multi-segmenter", "Pre-segment")
+_, widget = viewer.window.add_plugin_dock_widget("napari-multi-segmenter", "Segment with model")
 for name in LOAD:
     widget.model.value = name
     for scope in (PLANE, ALL_PLANES):
@@ -58,7 +58,7 @@ except ImportError:
     from micro_sam.sam_annotator import annotator_2d as annotator
 
 viewer = annotator(nuclei, return_viewer=True)
-_, widget = viewer.window.add_plugin_dock_widget("napari-multi-segmenter", "Pre-segment")
+_, widget = viewer.window.add_plugin_dock_widget("napari-multi-segmenter", "Segment with model")
 widget.image.value = viewer.layers["image"]
 widget.model.value = "cellpose3"
 press(widget)
